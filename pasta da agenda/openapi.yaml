@@ -1,0 +1,186 @@
+openapi: 3.1.0
+info:
+  title: Minha Agenda
+  description: Cria, consulta, altera e remove eventos da agenda pessoal.
+  version: 1.0.0
+servers:
+  - url: https://SEU-DOMINIO
+    description: Substitua pelo endereço HTTPS público da sua API.
+security:
+  - bearerAuth: []
+paths:
+  /events:
+    get:
+      operationId: listEvents
+      summary: Listar eventos
+      description: Lista os eventos por horário de início. Datas devem incluir fuso horário.
+      parameters:
+        - name: from
+          in: query
+          required: false
+          description: Mostrar eventos que começam neste horário ou depois.
+          schema:
+            type: string
+            format: date-time
+        - name: until
+          in: query
+          required: false
+          description: Mostrar eventos que começam até este horário.
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Eventos encontrados.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+        "401":
+          description: Token inválido.
+    post:
+      operationId: createEvent
+      summary: Criar evento
+      description: Cria um evento. Confirme com a pessoa o título e os horários antes de salvar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "201":
+          description: Evento criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "422":
+          description: Dados inválidos ou horário sem fuso.
+  /events/{event_id}:
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getEvent
+      summary: Consultar evento
+      responses:
+        "200":
+          description: Evento encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404":
+          description: Evento não encontrado.
+    patch:
+      operationId: updateEvent
+      summary: Alterar evento
+      description: Atualiza somente os campos enviados. Confirme a alteração com a pessoa.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventUpdate"
+      responses:
+        "200":
+          description: Evento atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404":
+          description: Evento não encontrado.
+        "422":
+          description: Dados inválidos ou horário sem fuso.
+    delete:
+      operationId: deleteEvent
+      summary: Excluir evento
+      description: Exclui o evento identificado. Confirme a exclusão com a pessoa antes de executar.
+      responses:
+        "204":
+          description: Evento excluído.
+        "404":
+          description: Evento não encontrado.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    EventInput:
+      type: object
+      required: [title, start_at, end_at]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        start_at:
+          type: string
+          format: date-time
+          description: Data/hora ISO 8601 com fuso, por exemplo 2026-12-29T14:00:00-03:00.
+        end_at:
+          type: string
+          format: date-time
+          description: Data/hora ISO 8601 com fuso.
+        description:
+          type: [string, "null"]
+          maxLength: 4000
+        location:
+          type: [string, "null"]
+          maxLength: 500
+    EventUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        description:
+          type: [string, "null"]
+          maxLength: 4000
+        location:
+          type: [string, "null"]
+          maxLength: 500
+    Event:
+      type: object
+      required: [id, title, start_at, end_at, description, location]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        description:
+          type: [string, "null"]
+        location:
+          type: [string, "null"]
